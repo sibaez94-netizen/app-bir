@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BIR · Banco de preguntas</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BIR">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1f6f5c">
+<style>
+:root{
+  --bg:#f6f5f1;--card:#ffffff;--ink:#1d2521;--muted:#66706b;--line:#e3e1da;
+  --acc:#1f6f5c;--acc-soft:#e3f0ec;--ok:#2e7d4f;--ok-soft:#e5f3ea;--ko:#b3412e;--ko-soft:#f8e7e3;
+  --warn:#9a6a10;--warn-soft:#f6eedb;--pill:#f1efe8;
+  --r:14px;--shadow:0 1px 2px rgba(0,0,0,.05),0 4px 16px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#141816;--card:#1d2320;--ink:#e8ece9;--muted:#9aa5a0;--line:#2d3531;
+  --acc:#5fbf9f;--acc-soft:#1f3630;--ok:#6cc58f;--ok-soft:#1d3326;--ko:#ec8a75;--ko-soft:#3a231e;
+  --warn:#e0b45c;--warn-soft:#3a3120;--pill:#252c28;--shadow:none}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 96px}
+h1{font-size:22px;margin:6px 0 2px;letter-spacing:-.01em}
+h2{font-size:15px;margin:22px 0 8px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+@media (max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:14px;cursor:pointer;user-select:none}
+.chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip small{opacity:.7;margin-left:4px}
+.lbl{font-size:13px;color:var(--muted);margin-top:14px}
+.btn{appearance:none;border:0;border-radius:12px;padding:13px 18px;font-size:16px;font-weight:600;cursor:pointer;background:var(--acc);color:#fff}
+.btn.sec{background:var(--pill);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.bar .grow{flex:1}
+.prog{height:6px;background:var(--line);border-radius:6px;overflow:hidden;flex:1}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .25s}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tag{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--pill);color:var(--muted)}
+.tag.of{background:var(--acc-soft);color:var(--acc)}
+.tag.an{background:var(--warn-soft);color:var(--warn)}
+.q{font-size:18px;font-weight:600;margin:4px 0 14px;line-height:1.45}
+.opt{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 14px;margin:8px 0;font-size:16px;cursor:pointer;line-height:1.4}
+.opt .n{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--pill);align-items:center;justify-content:center;font-size:13px;font-weight:700;margin-right:10px;flex:none;vertical-align:top}
+.opt .t{display:inline}
+.opt.sel{border-color:var(--acc)}
+.opt.ok{border-color:var(--ok);background:var(--ok-soft)}
+.opt.ok .n{background:var(--ok);color:#fff}
+.opt.ko{border-color:var(--ko);background:var(--ko-soft)}
+.opt.ko .n{background:var(--ko);color:#fff}
+.opt[disabled]{cursor:default}
+.why{font-size:14.5px;color:var(--ink);margin:8px 0 2px 34px;padding-left:10px;border-left:3px solid var(--line)}
+.opt.ok .why{border-color:var(--ok)}
+.opt.ko .why{border-color:var(--ko)}
+.why b{font-weight:700}
+.verdict{font-weight:700;margin:14px 0 4px;font-size:17px}
+.verdict.ok{color:var(--ok)}.verdict.ko{color:var(--ko)}.verdict.bl{color:var(--muted)}
+.pil{margin-top:14px;background:var(--acc-soft);border-radius:12px;padding:14px 16px;font-size:15px}
+.pil p{margin:0 0 8px}.pil p:last-child{margin:0}
+.clave{margin-top:12px;border:1.5px solid var(--acc);border-radius:12px;padding:10px 14px;font-size:15px}
+.clave b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--acc);margin-bottom:2px}
+.pil h3{margin:0 0 6px;font-size:14px;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+.foot{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,var(--bg) 30%);padding:18px 16px calc(14px + env(safe-area-inset-bottom))}
+.foot .in{max-width:760px;margin:0 auto;display:flex;gap:8px}
+.foot .btn{flex:1}
+.res{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 16px}
+.list .it{border-top:1px solid var(--line);padding:10px 0;cursor:pointer}
+.list .it:first-child{border-top:0}
+.list .it .h{display:flex;gap:10px;align-items:flex-start}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:7px;flex:none;background:var(--muted)}
+.dot.ok{background:var(--ok)}.dot.ko{background:var(--ko)}
+.it .d{display:none;margin-top:8px}.it.open .d{display:block}
+.note{font-size:13px;color:var(--muted);margin-top:10px}
+.link{background:none;border:0;color:var(--acc);font:inherit;cursor:pointer;padding:0}
+.empty{padding:30px 10px;text-align:center;color:var(--muted)}
+kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.hide{display:none!important}
+.nav{display:flex;gap:6px;margin:0 0 14px;background:var(--pill);padding:4px;border-radius:12px}
+.nav button{flex:1;border:0;background:none;padding:9px;border-radius:9px;font:600 14px/1 inherit;color:var(--muted);cursor:pointer}
+.nav button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.kpi b{font-size:22px}.kpi em{font-style:normal;font-size:12px;color:var(--muted);display:block}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{font-size:12px;color:var(--muted);font-weight:600;text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+table.t td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.t td.num,table.t th.num{text-align:right;font-variant-numeric:tabular-nums}
+.barw{height:6px;background:var(--line);border-radius:4px;overflow:hidden;min-width:50px}.barw i{display:block;height:100%;background:var(--acc)}
+.up{color:var(--ok)}.down{color:var(--ko)}
+.rec{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.rec:first-child{border-top:0}
+.rec .ic{width:26px;height:26px;border-radius:50%;background:var(--acc-soft);color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.mini{font-size:12px;padding:5px 10px}
+.scroll{overflow-x:auto}
+.tg{display:inline-block;margin:6px 6px 0 34px;font-size:12px;padding:2px 8px;border-radius:999px;font-weight:600}
+.tg+.tg{margin-left:0}
+.tg.desc{background:var(--ko-soft);color:var(--ko)}.tg.cand{background:var(--ok-soft);color:var(--ok)}.tg.weak{background:var(--pill);color:var(--muted)}
+.strat{margin-top:12px;border-radius:12px;padding:10px 14px;font-size:14.5px;background:var(--warn-soft)}
+.strat b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--warn);margin-bottom:2px}
+.ask{margin-top:14px;border:1px dashed var(--line);border-radius:12px;padding:12px 14px}
+.ask h3{margin:0 0 8px;font-size:14px;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+.ask .qs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.ask .row2{display:flex;gap:6px}.ask input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;background:var(--card);color:var(--ink)}
+.ask .msg{font-size:15px;margin:10px 0;padding:10px 12px;border-radius:10px}
+.ask .msg.u{background:var(--pill);font-weight:600}
+.ask .msg.c{background:var(--acc-soft)}.ask .msg p{margin:0 0 6px}.ask .msg p:last-child{margin:0}
+.ask .err{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="empty">Cargando preguntas…</div></div>
+<div class="foot hide" id="foot"><div class="in" id="footIn"></div></div>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const app=$('#app'),foot=$('#foot'),footIn=$('#footIn');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// ---------- estado ----------
+let BANK=[],MANIFEST=[];
+let P={};               // progreso: id -> {v:vistas,a:aciertos,l:ultimo(1 ok,0 ko,-1 blanco),h:historial}
+let D={};               // actividad diaria: fecha -> bloque -> [ok,ko,bl]
+let SIM=[];             // sesiones terminadas
+let cfg={blk:'all',src:'all',years:[],sel:'rand',n:20,mode:'study',exp:false};
+let S=null;             // sesión en curso
+const LS='bir-quiz-v1';
+try{const raw=localStorage.getItem(LS);if(raw){const o=JSON.parse(raw);P=o.P||{};D=o.D||{};SIM=o.SIM||[];cfg=Object.assign(cfg,o.cfg||{})}}catch(e){}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({P,D,SIM,cfg}))}catch(e){}}
+
+// ---------- sincronización en la cuenta (db) ----------
+let dbRef=null,dirty=false,writing=false,saveTimer=null,syncState='local';
+async function initDb(){
+  try{
+    const c=window.claude; if(!c||!c.use) return;
+    const [db,user]=await Promise.all([c.use('db'),c.use('user')]);
+    if(!db||!user) return;
+    const id=await user.id(); if(!id) return;
+    dbRef=db.doc('data/users/'+id+'/progreso');
+    const snap=await dbRef.get();
+    if(snap.exists){const r=snap.data()||{};mergeP(r.P||{});mergeD(r.D||{});mergeSIM(r.SIM||[])}
+    syncState='cuenta';saveLocal();
+    if(dirty||!snap.exists) queueSave();
+    if(!S) render();
+  }catch(e){dbRef=null}
+}
+function mergeP(remote){for(const k in remote){const r=remote[k],l=P[k];if(!l||(r.v||0)>(l.v||0))P[k]=r}}
+function mergeD(remote){for(const d in remote){D[d]=D[d]||{};for(const b in remote[d]){const r=remote[d][b],l=D[d][b]||[0,0,0];D[d][b]=[0,1,2].map(i=>Math.max(r[i]||0,l[i]||0))}}}
+function mergeSIM(remote){const seen=new Set(SIM.map(x=>x.t));for(const x of remote)if(!seen.has(x.t))SIM.push(x);SIM.sort((a,b)=>a.t-b.t);SIM=SIM.slice(-300)}
+function queueSave(){dirty=true;saveLocal();if(!dbRef)return;clearTimeout(saveTimer);saveTimer=setTimeout(flush,1500)}
+async function flush(){
+  if(!dbRef||writing||!dirty)return;writing=true;dirty=false;
+  try{await dbRef.set({P,D,SIM,t:Date.now()})}catch(e){dirty=true;if(e&&e.code==='invalid_argument'){dbRef=null;syncState='local'}}
+  writing=false;if(dirty)saveTimer=setTimeout(flush,3000);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
+
+// ---------- carga de datos ----------
+async function load(){
+  try{
+    MANIFEST=await (await fetch('data/index.json')).json();
+    const parts=await Promise.all(MANIFEST.map(m=>fetch('data/'+m.file).then(r=>r.json())));
+    BANK=parts.flat();
+    render();
+  }catch(e){app.innerHTML='<div class="empty">No se han podido cargar las preguntas.</div>'}
+  initDb();
+}
+
+// ---------- utilidades ----------
+const blkName=b=>(MANIFEST.find(m=>m.blk===b)||{}).label||b;
+const srcTag=q=>q.src==='oficial'?`BIR ${q.y+1} · pregunta ${q.n}${q.res?' (reserva)':''}`:'Pregunta nueva';
+function pool(){
+  return BANK.filter(q=>(cfg.blk==='all'||q.blk===cfg.blk)
+    &&(cfg.src==='all'||q.src===cfg.src)
+    &&(q.src!=='oficial'||!cfg.years.length||cfg.years.includes(q.y))
+    &&(!cfg.exp||q.exp));
+}
+function stats(qs){
+  let seen=0,ok=0,ko=0,bl=0;
+  for(const q of qs){const p=P[q.id];if(!p)continue;seen++;if(p.l===1)ok++;else if(p.l===0)ko++;else bl++}
+  return {seen,ok,ko,bl};
+}
+function setCfg(k,v){cfg[k]=v;saveLocal();render()}
+
+// ---------- pantalla de inicio ----------
+function render(){
+  foot.classList.add('hide');
+  const all=BANK, pl=pool(), st=stats(all), sp=stats(pl);
+  const pct=st.ok+st.ko?Math.round(100*st.ok/(st.ok+st.ko)):0;
+  const net=st.seen?((3*st.ok-st.ko)/st.seen).toFixed(2).replace('.',','):'–';
+  const years=[...new Set(BANK.filter(q=>q.src==='oficial').map(q=>q.y))].sort((a,b)=>b-a);
+  const blks=MANIFEST.map(m=>m.blk);
+  const cntBlk=b=>BANK.filter(q=>q.blk===b).length;
+  const avail=selectQs(true).length;
+  app.innerHTML=`
+  ${nav('study')}
+  <h1>BIR · Banco de preguntas</h1>
+  <p class="sub">${BANK.length} preguntas · progreso guardado ${syncState==='cuenta'?'en tu cuenta':'en este navegador'}</p>
+  <div class="stats">
+    <div class="stat"><b>${st.seen}</b><span>respondidas</span></div>
+    <div class="stat"><b>${pct}%</b><span>aciertos (última vez)</span></div>
+    <div class="stat"><b>${st.ko}</b><span>falladas ahora</span></div>
+    <div class="stat"><b>${net}</b><span>netas por pregunta</span></div>
+  </div>
+  <h2>Qué estudiar</h2>
+  <div class="card">
+    <div class="lbl">Bloque</div>
+    <div class="row">
+      <span class="chip" data-k="blk" data-v="all" aria-pressed="${cfg.blk==='all'}">Todos<small>${BANK.length}</small></span>
+      ${blks.map(b=>`<span class="chip" data-k="blk" data-v="${b}" aria-pressed="${cfg.blk===b}">${esc(blkName(b))}<small>${cntBlk(b)}</small></span>`).join('')}
+    </div>
+    <div class="lbl">Origen</div>
+    <div class="row">
+      ${[['all','Todas'],['oficial','Exámenes oficiales'],['nueva','Preguntas nuevas']].map(([v,t])=>`<span class="chip" data-k="src" data-v="${v}" aria-pressed="${cfg.src===v}">${t}</span>`).join('')}
+    </div>
+    ${cfg.src!=='nueva'&&years.length?`<div class="lbl">Año del examen (sin marcar = todos)</div>
+    <div class="row">${years.map(y=>`<span class="chip" data-y="${y}" aria-pressed="${cfg.years.includes(y)}">BIR ${y+1}</span>`).join('')}</div>`:''}
+    <div class="lbl">Selección</div>
+    <div class="row">
+      ${[['rand','Aleatorias'],['new','No vistas'],['fail','Falladas'],['order','En orden'],['strat','Practicar estrategia']].map(([v,t])=>`<span class="chip" data-k="sel" data-v="${v}" aria-pressed="${cfg.sel===v}">${t}</span>`).join('')}
+    </div>
+    <div class="lbl">Explicaciones</div>
+    <div class="row">
+      <span class="chip" data-k="exp" data-v="0" aria-pressed="${!cfg.exp}">Todas las preguntas</span>
+      <span class="chip" data-k="exp" data-v="1" aria-pressed="${cfg.exp}">Solo las que ya tienen explicación<small>${BANK.filter(q=>q.exp).length}</small></span>
+    </div>
+    <div class="lbl">Número de preguntas</div>
+    <div class="row">
+      ${[10,20,40,0].map(v=>`<span class="chip" data-k="n" data-v="${v}" aria-pressed="${cfg.n===v}">${v||'Todas'}</span>`).join('')}
+    </div>
+    <div class="lbl">Modo</div>
+    <div class="row">
+      <span class="chip" data-k="mode" data-v="study" aria-pressed="${cfg.mode==='study'}">Estudio (corrección al momento)</span>
+      <span class="chip" data-k="mode" data-v="exam" aria-pressed="${cfg.mode==='exam'}">Simulacro (corrección al final)</span>
+    </div>
+    <p class="note">${avail} preguntas cumplen el filtro. En este bloque llevas ${sp.seen} respondidas y ${sp.ko} falladas.</p>
+  </div>
+  <p class="note">Puntuación como en el examen: +3 por acierto, −1 por fallo, 0 en blanco. Las preguntas anuladas en el examen oficial no puntúan. Atajos: <kbd>1</kbd>–<kbd>4</kbd> responder, <kbd>Intro</kbd> siguiente.</p>
+  <h2>Ajustes</h2>
+  <div class="card">
+    <div class="lbl" style="margin-top:0">Clave de API de Gemini (para profundizar y preguntar dudas)</div>
+    <div class="row2" style="display:flex;gap:6px;margin-top:6px"><input id="gkey" type="password" autocomplete="off" placeholder="AIza…" value="${esc(gemCfg().key||'')}" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;background:var(--card);color:var(--ink)"></div>
+    <div class="lbl">Modelo</div>
+    <div style="display:flex;gap:6px;margin-top:6px"><input id="gmodel" list="gmodels" value="${esc(gemCfg().model||'gemini-flash-latest')}" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;background:var(--card);color:var(--ink)"><datalist id="gmodels"><option value="gemini-flash-latest"><option value="gemini-flash-lite-latest"><option value="gemini-pro-latest"></datalist></div>
+    <div class="row" style="margin-top:10px"><button class="btn mini" id="gsave">Guardar y probar</button><button class="btn sec mini" id="gdel">Olvidar clave</button></div>
+    <p class="note" id="gmsg">La clave se guarda solo en este navegador y nunca va en el código de la página. Créala en Google AI Studio y restríngela a la dirección de tu web.</p>
+    <div class="lbl">Progreso</div>
+    <div class="row"><button class="btn sec mini" id="pexp">Exportar progreso</button><button class="btn sec mini" id="pcopy">Copiar progreso</button><label class="btn sec mini" style="cursor:pointer">Importar progreso<input id="pimp" type="file" accept=".json,application/json" hidden></label></div>
+    <p class="note">${syncState==='cuenta'?'Tu progreso se sincroniza con tu cuenta.':'Fuera de Claude el progreso se guarda en este navegador. Para pasarlo a otro dispositivo, expórtalo aquí e impórtalo allí: se combinan, no se pisan.'}</p>
+  </div>
+  <p class="note"><button class="link" id="reset">Borrar mi progreso</button></p>`;
+  bindNav();
+  app.querySelectorAll('.chip[data-k]').forEach(c=>c.onclick=()=>{const k=c.dataset.k;let v=c.dataset.v;if(k==='n')v=+v;if(k==='exp')v=v==='1';setCfg(k,v)});
+  app.querySelectorAll('.chip[data-y]').forEach(c=>c.onclick=()=>{const y=+c.dataset.y;cfg.years=cfg.years.includes(y)?cfg.years.filter(x=>x!==y):[...cfg.years,y];saveLocal();render()});
+  bindSettings();
+  $('#reset').onclick=()=>{const b=$('#reset');if(b.dataset.c){P={};D={};SIM=[];queueSave();render()}else{b.dataset.c=1;b.textContent='Pulsa otra vez para confirmar el borrado'}};
+  footIn.innerHTML=`<button class="btn" id="go" ${avail?'':'disabled'}>Empezar · ${Math.min(avail,cfg.n||avail)} preguntas</button>`;
+  foot.classList.remove('hide');
+  $('#go').onclick=start;
+  window.scrollTo(0,0);
+}
+function selectQs(countOnly){
+  let qs=pool();
+  if(cfg.sel==='new')qs=qs.filter(q=>!P[q.id]);
+  if(cfg.sel==='fail')qs=qs.filter(q=>P[q.id]&&P[q.id].l===0);
+  if(cfg.sel==='strat')qs=qs.filter(q=>q.h&&!q.anul);
+  if(countOnly)return qs;
+  if(cfg.sel==='order')qs=qs.slice().sort((a,b)=>(a.blk+a.src+(9999-(a.y||0))+String(a.n).padStart(3,'0')).localeCompare(b.blk+b.src+(9999-(b.y||0))+String(b.n).padStart(3,'0')));
+  else qs=shuffle(qs);
+  return cfg.n?qs.slice(0,cfg.n):qs;
+}
+
+// ---------- sesión ----------
+function start(){
+  const qs=selectQs(false);if(!qs.length)return;
+  S={qs,i:0,ans:qs.map(()=>null),done:qs.map(()=>false),hint:qs.map(()=>false),mode:cfg.mode};
+  showQ();
+}
+function correctOf(q){return q.anul?null:q.c}
+function record(q,a){
+  const ok=correctOf(q);const p=P[q.id]||{v:0,a:0,l:-1};
+  p.v++;if(ok===null||a===null)p.l=-1;else if(a===ok){p.a++;p.l=1}else p.l=0;
+  if(ok!==null){p.h=((p.h||'')+(p.l===1?'1':p.l===0?'0':'-')).slice(-8);
+    const d=today();D[d]=D[d]||{};const c=D[d][q.blk]||[0,0,0];c[p.l===1?0:p.l===0?1:2]++;D[d][q.blk]=c}
+  P[q.id]=p;queueSave();
+}
+function optHtml(q,i,state,showWhy){
+  const c=correctOf(q),a=S.ans[S.i];
+  let cls='opt';
+  if(state){if(i===c)cls+=' ok';else if(i===a)cls+=' ko'}
+  else if(i===a)cls+=' sel';
+  const why=showWhy&&q.exp?`<div class="why">${i===c?'<b>Correcta.</b> ':''}${esc(q.exp[i])}</div>`:'';
+  const showTags=q.h&&S&&(S.hint&&S.hint[S.i]||state);
+  return `<button class="opt ${cls.replace('opt ','')}" data-i="${i}" ${state?'disabled':''}><span class="n">${i+1}</span><span class="t">${esc(q.o[i])}</span>${showTags?tagBadges(q,i):''}${why}</button>`;
+}
+function feedbackHtml(q,a){
+  const c=correctOf(q);
+  let v;
+  if(q.anul)v='<div class="verdict bl">Pregunta anulada en el examen oficial: no puntúa.</div>';
+  else if(a===null)v=`<div class="verdict bl">En blanco · la correcta era la ${c+1}</div>`;
+  else if(a===c)v='<div class="verdict ok">¡Correcta! +3</div>';
+  else v=`<div class="verdict ko">Incorrecta (−1) · la correcta es la ${c+1}</div>`;
+  const pil=q.pil?String(q.pil).split(/\n+/).map(t=>`<p>${esc(t)}</p>`).join(''):'';
+  return v+(q.clave?`<div class="clave"><b>Idea clave</b>${esc(q.clave)}</div>`:'')+(pil?`<div class="pil"><h3>Píldora teórica${q.tema?' · '+esc(q.tema):''}</h3>${pil}</div>`:'')+`<div class="ask" data-ask="${esc(q.id)}" data-a="${a===null?'':a}"></div>`;
+}
+function showQ(){
+  const q=S.qs[S.i],n=S.qs.length,answered=S.done[S.i],study=S.mode==='study';
+  const reveal=study&&answered;
+  app.innerHTML=`
+  <div class="bar"><button class="link" id="quit">✕ Salir</button><div class="prog"><i style="width:${100*(S.i+(answered?1:0))/n}%"></i></div><span class="tag">${S.i+1}/${n}</span></div>
+  <div class="meta"><span class="tag ${q.src==='oficial'?'of':''}">${esc(srcTag(q))}</span><span class="tag">${esc(blkName(q.blk))}${q.tema?' · '+esc(q.tema):''}</span>${q.anul?'<span class="tag an">Anulada</span>':''}</div>
+  <div class="q">${esc(q.q)}</div>
+  ${q.h&&study&&!answered&&!S.hint[S.i]?'<button class="link" id="hint" style="font-size:14px;margin:-4px 0 6px">Ver pista de estrategia</button>':''}
+  <div id="opts">${q.o.map((_,i)=>optHtml(q,i,reveal,reveal)).join('')}</div>
+  ${reveal?stratVerdict(q,S.ans[S.i])+feedbackHtml(q,S.ans[S.i]):''}`;
+  const hb=$('#hint');if(hb)hb.onclick=()=>{S.hint[S.i]=true;showQ()};
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>choose(+b.dataset.i));
+  app.querySelectorAll('.ask').forEach(mountAsk);
+  $('#quit').onclick=()=>{S=null;render()};
+  const last=S.i===n-1;
+  if(study){
+    footIn.innerHTML=answered
+      ?`<button class="btn" id="next">${last?'Ver resultado':'Siguiente'}</button>`
+      :`<button class="btn sec" id="blank">Dejar en blanco</button>`;
+  }else{
+    footIn.innerHTML=`<button class="btn sec" id="prev" ${S.i?'':'disabled'}>Anterior</button>`+
+      (last?`<button class="btn" id="end">Corregir</button>`:`<button class="btn" id="next">Siguiente</button>`);
+  }
+  foot.classList.remove('hide');
+  const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};
+  on('next',next);on('blank',()=>choose(null));on('prev',()=>{S.i--;showQ()});on('end',finish);
+  window.scrollTo(0,0);
+}
+function choose(i){
+  const q=S.qs[S.i];
+  if(S.mode==='study'){
+    if(S.done[S.i])return;
+    S.ans[S.i]=i;S.done[S.i]=true;record(q,i);showQ();
+    if(i!==null)setTimeout(()=>{const v=document.querySelector('.verdict');if(v&&v.getBoundingClientRect().top>innerHeight*.8)v.scrollIntoView({behavior:'smooth',block:'center'})},50);
+  }else{
+    S.ans[S.i]=S.ans[S.i]===i?null:i;showQ();
+  }
+}
+function next(){if(S.i<S.qs.length-1){S.i++;showQ()}else finish()}
+function finish(){
+  if(S.mode==='exam')S.qs.forEach((q,k)=>{if(!S.done[k]){S.done[k]=true;record(q,S.ans[k])}});
+  let ok=0,ko=0,bl=0,an=0;
+  S.qs.forEach((q,k)=>{const a=S.ans[k],c=correctOf(q);if(c===null)an++;else if(a===null)bl++;else if(a===c)ok++;else ko++});
+  const net=3*ok-ko,max=3*(S.qs.length-an);
+  if(!S.saved&&ok+ko+bl>0){S.saved=true;SIM.push({t:Date.now(),m:S.mode,b:cfg.blk,n:ok+ko+bl,ok,ko,bl});SIM=SIM.slice(-300);queueSave()}
+  app.innerHTML=`
+  <h1>Resultado</h1>
+  <p class="sub">${S.qs.length} preguntas${an?` (${an} anulada${an>1?'s':''})`:''} · ${max?Math.round(100*net/max):0}% de la puntuación máxima</p>
+  <div class="res">
+    <div class="stat"><b style="color:var(--ok)">${ok}</b><span>aciertos</span></div>
+    <div class="stat"><b style="color:var(--ko)">${ko}</b><span>fallos</span></div>
+    <div class="stat"><b>${bl}</b><span>en blanco</span></div>
+    <div class="stat"><b>${net}</b><span>netas (3A − F)</span></div>
+  </div>
+  <p class="note">Referencia: 500 netas en 200 preguntas equivalen a 2,5 netas por pregunta. Aquí has hecho ${(S.qs.length-an)?(net/(S.qs.length-an)).toFixed(2).replace('.',','):'0'} por pregunta.</p>
+  <h2>Revisión</h2>
+  <div class="card list">${S.qs.map((q,k)=>{const a=S.ans[k],c=correctOf(q);const st=c===null||a===null?'':(a===c?'ok':'ko');
+    return `<div class="it" data-k="${k}"><div class="h"><span class="dot ${st}"></span><div><div style="font-size:12px;color:var(--muted)">${esc(srcTag(q))}</div>${esc(q.q)}</div></div>
+    <div class="d">${q.o.map((_,i)=>reviewOpt(q,i,a)).join('')}${stratVerdict(q,a)}${feedbackHtml(q,a)}</div></div>`}).join('')}</div>`;
+  app.querySelectorAll('.it').forEach(e=>e.onclick=ev=>{if(ev.target.closest('.d'))return;e.classList.toggle('open');const k=e.querySelector('.ask');if(k&&!k.dataset.m)mountAsk(k)});
+  const fails=S.qs.filter((q,k)=>{const c=correctOf(q);return c!==null&&S.ans[k]!==null&&S.ans[k]!==c});
+  footIn.innerHTML=`<button class="btn sec" id="home">Inicio</button>${fails.length?`<button class="btn" id="redo">Repetir las ${fails.length} falladas</button>`:''}`;
+  foot.classList.remove('hide');
+  $('#home').onclick=()=>{S=null;render()};
+  const r=$('#redo');if(r)r.onclick=()=>{S={qs:shuffle(fails),i:0,ans:fails.map(()=>null),done:fails.map(()=>false),hint:fails.map(()=>false),mode:'study'};showQ()};
+  window.scrollTo(0,0);
+}
+function reviewOpt(q,i,a){
+  const c=correctOf(q);let cls='opt';if(i===c)cls+=' ok';else if(i===a)cls+=' ko';
+  return `<div class="${cls}" style="cursor:default"><span class="n">${i+1}</span><span class="t">${esc(q.o[i])}</span>${q.exp?`<div class="why">${i===c?'<b>Correcta.</b> ':''}${esc(q.exp[i])}</div>`:''}</div>`;
+}
+document.addEventListener('keydown',e=>{
+  if(!S||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(/^[1-4]$/.test(e.key)){const b=document.querySelector(`.opt[data-i="${+e.key-1}"]:not([disabled])`);if(b){e.preventDefault();b.click()}}
+  else if(e.key==='Enter'){const b=$('#next')||$('#end');if(b){e.preventDefault();b.click()}}
+});
+
+
+// ---------- preguntar a Claude ----------
+let SAMPLE;async function getClaude(){if(SAMPLE!==undefined)return SAMPLE;try{SAMPLE=window.claude&&window.claude.use?await window.claude.use('sample'):null}catch(e){SAMPLE=null}return SAMPLE}
+const GK='bir-gemini';
+function gemCfg(){try{return JSON.parse(localStorage.getItem(GK)||'{}')}catch(e){return {}}}
+function setGem(o){try{localStorage.setItem(GK,JSON.stringify(o))}catch(e){}}
+async function geminiCall(msgs,onText){
+  const {key,model}=gemCfg();if(!key)throw {code:'no_key'};
+  const m=(model||'gemini-flash-latest').replace(/^models\//,'');
+  const body={contents:msgs.map(x=>({role:x.role==='assistant'?'model':'user',parts:[{text:x.content}]}))};
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:streamGenerateContent?alt=sse`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify(body)});
+  if(!r.ok){let msg='';try{msg=(await r.json()).error.message}catch(e){}throw {code:r.status===429?'rate_limited':'gemini',message:msg||('Error '+r.status)}}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',text='';
+  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+    let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);
+      if(!line.startsWith('data:'))continue;try{const j=JSON.parse(line.slice(5));const c=j.candidates&&j.candidates[0];
+        const t=c&&c.content&&c.content.parts?c.content.parts.map(p=>p.text||'').join(''):'';if(t){text+=t;onText&&onText({text})}}catch(e){}}}
+  return {text,truncated:false};
+}
+// Devuelve una función ask(msgs,{onText}) o null
+async function getSample(){
+  const inClaude=!!(window.claude&&window.claude.use);
+  if(inClaude){const sm=await getClaude();if(sm)return (msgs,o)=>sm(msgs,{cache:false,onText:o&&o.onText})}
+  if(gemCfg().key)return (msgs,o)=>geminiCall(msgs,o&&o.onText);
+  return null;
+}
+const CHATS={};
+function richText(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split(/\n{1,}/).filter(x=>x.trim()).map(x=>`<p>${x.replace(/^[-•]\s+/,'• ')}</p>`).join('')}
+function ctxOf(q,a){
+  const L=['1','2','3','4'];const c=q.anul?null:q.c;
+  return `Eres profesor de una academia que prepara el examen BIR (Biólogo Interno Residente, España). El alumno es doctor en genética y trabaja en diagnóstico molecular. Responde en español de España, con rigor de manual y nivel de examen BIR, de forma clara y directa. Usa párrafos cortos y, si ayuda, viñetas con «- ». Puedes usar **negrita** para lo clave. No contradigas la respuesta oficial; si es discutible, explica el matiz. Céntrate en lo diagnóstico, clínico y conceptual.
+
+Pregunta oficial${q.src==='oficial'?` (BIR ${q.y+1}, n.º ${q.n})`:''}: ${q.q}
+${q.o.map((o,i)=>`${L[i]}) ${o}`).join('\n')}
+Respuesta oficial: ${c===null?'anulada':L[c]}
+${a!==''&&a!=null?`El alumno marcó: ${L[+a]}`:'El alumno no contestó.'}
+${q.exp?`Explicación que ya tiene el alumno:\n${q.exp.map((e,i)=>`${L[i]}: ${e}`).join('\n')}\nPíldora: ${q.pil||''}`:''}`;
+}
+const QUICK=[['Profundiza','Profundiza en el concepto de fondo de esta pregunta: mecanismo completo, por qué cada distractor es tentador y qué relación tiene con otros temas del BIR. Máximo 350 palabras.'],
+['Ejemplo práctico','Pon un ejemplo clínico o de laboratorio concreto que ilustre esta pregunta y cómo se aplicaría el concepto. Máximo 250 palabras.'],
+['Truco para recordarlo','Dame una regla mnemotécnica o un esquema muy breve para no fallar esta pregunta ni sus variantes. Máximo 120 palabras.'],
+['Pregunta parecida','Escribe una pregunta nueva tipo test (4 opciones) sobre el mismo tema y de dificultad BIR. Indica después la respuesta correcta y explica en 2-3 frases por qué. No repitas la pregunta original.']];
+function mountAsk(el){
+  if(el.dataset.m)return;el.dataset.m=1;
+  const q=BANK.find(x=>x.id===el.dataset.ask);if(!q)return;
+  getSample().then(sm=>{
+    if(!navigator.onLine&&!(window.claude&&window.claude.use)){el.innerHTML=`<p class="err">Sin conexión: las explicaciones funcionan, pero para preguntar a Gemini necesitas red.</p>`;return}
+    if(!sm){el.innerHTML=`<p class="err">Para profundizar o preguntar dudas con IA, añade tu clave de Gemini en <b>Ajustes</b> (pantalla de inicio).</p>`;return}
+    const hist=CHATS[q.id]=CHATS[q.id]||[];
+    el.innerHTML=`<h3>Profundiza con ${window.claude&&window.claude.use&&SAMPLE?'Claude':'Gemini'}</h3><div class="qs">${QUICK.map((x,i)=>`<button class="chip" data-qi="${i}">${x[0]}</button>`).join('')}</div>
+      <div class="log"></div><form class="row2"><input placeholder="Pregunta tu duda sobre esta pregunta…" maxlength="600"><button class="btn mini" type="submit">Enviar</button></form>`;
+    const log=el.querySelector('.log'),inp=el.querySelector('input'),form=el.querySelector('form');
+    const paint=()=>{log.innerHTML=hist.map(m=>`<div class="msg ${m.role==='user'?'u':'c'}">${m.role==='user'?esc(m.show||m.content):richText(m.content)}</div>`).join('')};
+    paint();
+    let busy=false;
+    async function ask(text,show){
+      if(busy||!text.trim())return;busy=true;
+      const msgs=[];hist.forEach((m,i)=>msgs.push({role:m.role,content:m.content}));
+      const first=!hist.length;
+      hist.push({role:'user',content:text,show});hist.push({role:'assistant',content:''});paint();
+      const send=msgs.concat([{role:'user',content:(first?ctxOf(q,el.dataset.a)+'\n\nPetición del alumno: ':'')+text}]);
+      const box=log.lastElementChild;box.innerHTML='<p>Pensando…</p>';
+      try{
+        const r=await sm(send,{onText:({text})=>{hist[hist.length-1].content=text;box.innerHTML=richText(text)}});
+        hist[hist.length-1].content=r.text;box.innerHTML=richText(r.text)+(r.truncated?'<p class="err">(respuesta cortada por longitud)</p>':'');
+        if(first)hist[0].content=send[send.length-1].content;
+      }catch(e){
+        hist.splice(-2,2);paint();
+        const msg=e&&e.code==='rate_limited'?'Has hecho muchas consultas seguidas; espera un poco y vuelve a probar.':e&&e.code==='not_granted'?'No has dado permiso para consultar a la IA desde la app.':e&&e.code==='gemini'?'Gemini ha devuelto un error: '+esc(e.message||'')+'. Revisa la clave y el modelo en Ajustes.':'No se ha podido obtener respuesta. Inténtalo de nuevo.';
+        log.insertAdjacentHTML('beforeend',`<p class="err">${msg}</p>`);
+        if(e&&e.code==='not_granted')el.remove();
+      }
+      busy=false;
+    }
+    el.querySelectorAll('[data-qi]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const x=QUICK[+b.dataset.qi];ask(x[1],x[0])});
+    form.onsubmit=ev=>{ev.preventDefault();ev.stopPropagation();const t=inp.value;inp.value='';ask(t,t)};
+    inp.onkeydown=ev=>ev.stopPropagation();
+  });
+}
+
+
+function bindSettings(){
+  const msg=t=>{const m=$('#gmsg');if(m)m.textContent=t};
+  $('#gsave').onclick=async()=>{const key=$('#gkey').value.trim(),model=$('#gmodel').value.trim()||'gemini-flash-latest';setGem({key,model});
+    if(!key){msg('Clave borrada.');return}msg('Probando la conexión con Gemini…');
+    try{const r=await geminiCall([{role:'user',content:'Responde solo: OK'}]);msg('Conexión correcta con '+model+'.')}
+    catch(e){msg('No funciona: '+((e&&e.message)||'revisa la clave y el modelo')+'.')}};
+  $('#gdel').onclick=()=>{setGem({});$('#gkey').value='';msg('Clave eliminada de este navegador.')};
+  const dump=()=>JSON.stringify({app:'bir-quiz',v:1,exportado:new Date().toISOString(),P,D,SIM});
+  $('#pexp').onclick=()=>{try{const b=new Blob([dump()],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='progreso-bir-'+today()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}catch(e){}};
+  $('#pcopy').onclick=async()=>{try{await navigator.clipboard.writeText(dump());$('#pcopy').textContent='Copiado'}catch(e){$('#pcopy').textContent='No se pudo copiar'}};
+  $('#pimp').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(o.app!=='bir-quiz')throw 0;mergeP(o.P||{});mergeD(o.D||{});mergeSIM(o.SIM||[]);queueSave();render()}catch(e){alertBox('El archivo no es un progreso válido de esta app.')}};
+}
+function alertBox(t){const m=$('#gmsg');if(m)m.textContent=t}
+
+
+// ---------- estrategia de test ----------
+const TAGINFO={
+  abs:{pos:['desc','Absoluta: descártala (solo acierta el 9 %)'],neg:['cand','Absoluta: candidata a ser la falsa (36 %)']},
+  hed:{pos:['cand','Con matiz: buena candidata (49 %)']},
+  odd:{pos:['desc','La distinta: descártala (8 %)']},
+  opp:{pos:['cand','Pareja opuesta: la respuesta suele estar aquí (72 %)']},
+  mid:{pos:['cand','Valor intermedio: candidata (67 % entre los dos)']},
+  ext:{pos:['weak','Valor extremo: menos probable']},
+  lng:{pos:['weak','La más larga: algo más probable (34 %)']},
+  sht:{pos:['weak','La más corta: algo menos probable (18 %)']}};
+function tagList(q,i){const k=q.h.neg?'neg':'pos';return (q.h.t[i]||[]).map(t=>TAGINFO[t]&&TAGINFO[t][k]).filter(Boolean)}
+function tagBadges(q,i){return tagList(q,i).map(([c,l])=>`<span class="tg ${c}">${esc(l)}</span>`).join('')}
+function stratVerdict(q,a){
+  if(!q.h||q.anul)return '';
+  const disc=[],cand=[],weakC=[],weakD=[];
+  for(let i=0;i<4;i++)for(const [c] of tagList(q,i)){if(c==='desc')disc.push(i);else if(c==='cand')cand.push(i)}
+  for(let i=0;i<4;i++)(q.h.t[i]||[]).forEach(t=>{if(!q.h.neg&&t==='lng')weakC.push(i);if(!q.h.neg&&(t==='sht'||t==='ext'))weakD.push(i)});
+  const c=q.c,L=x=>[...new Set(x)].map(i=>i+1).join(' y ');
+  let t;
+  if(disc.includes(c))t=`Aquí las reglas fallaban: la correcta (${c+1}) era una opción que habrías descartado. Por eso solo se usan cuando de verdad dudas.`;
+  else if(disc.length){t=`Aplicando las reglas habrías descartado la ${L(disc)} y la correcta estaba entre las que quedaban`;
+    t+=cand.includes(c)?`; además, la regla señalaba la ${c+1} como candidata.`:cand.length?`, aunque la candidata señalada (${L(cand)}) no era la buena.`:'.'}
+  else if(cand.length)t=cand.includes(c)?`La regla señalaba la ${L(cand)} como candidata y acertaba.`:`La regla señalaba la ${L(cand)} como candidata, pero esta vez no era la correcta.`;
+  else if(weakC.length||weakD.length)t=weakC.includes(c)?'Solo había indicios débiles (longitud) y apuntaban a la correcta.':weakD.includes(c)?'Solo había indicios débiles (longitud o valor extremo) y esta vez engañaban.':'Solo había indicios débiles y no decidían la pregunta.';
+  else return '';
+  return `<div class="strat"><b>Estrategia de test</b>${t}</div>`;
+}
+const RULES=[['Opciones con matiz («puede», «suele», «principalmente»…)','49 %','25 %','Elegir'],['Opciones absolutas («solo», «siempre», «nunca»…)','9 %','25 %','Descartar'],['Tres parecidas y una distinta: la distinta','8 %','25 %','Descartar'],['Dos opciones opuestas casi iguales: una de ellas','72 %','50 %','Elegir entre ellas'],['Numéricas: valor intermedio','67 %','50 %','Elegir'],['La claramente más larga','34 %','25 %','Ligera preferencia'],['La claramente más corta','18 %','25 %','Ligero descarte'],['Pareja de opciones muy parecidas: una de ellas','58 %','50 %','Casi sin valor'],['Posición (1-4) o repetir palabras del enunciado','≈25 %','25 %','Sin valor']];
+function rulesCard(){return `<h2>Reglas de estrategia (preguntas que piden la verdadera)</h2><div class="card scroll"><table class="t"><thead><tr><th>Regla</th><th class="num">Acierta</th><th class="num">Azar</th><th>Uso</th></tr></thead><tbody>${RULES.map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td><td class="num">${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody></table>
+<p class="note">Contrastadas con las 1.027 preguntas oficiales válidas de 2022-2026. Úsalas solo cuando dudes: si descartas una opción, contestar ya tiene esperanza positiva (+0,33 por pregunta). En las de «señale la FALSA» casi todas se invierten o pierden fuerza; allí la opción absoluta es buena candidata (36 %).</p></div>`}
+
+// ---------- autoanálisis ----------
+function today(d){d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+// Peso medio de cada bloque en el examen (preguntas de 200, exámenes de 2022 a 2026)
+const W={fisio:41,micro:37.4,bioqclin:23.2,genetica:28,inmuno:27.6,histo:12.6,celular:11,bioquim:10,embrio:4.8,estad:4.4};
+const TARGET=500;
+function nav(on){return `<div class="nav"><button data-nav="study" class="${on==='study'?'on':''}">Estudiar</button><button data-nav="prog" class="${on==='prog'?'on':''}">Mi progreso</button></div>`}
+function bindNav(){app.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{if(b.dataset.nav==='prog')renderProgress();else render()})}
+const fmt=(x,d=1)=>(x==null||isNaN(x))?'–':x.toFixed(d).replace('.',',');
+const npqOf=(ok,ko,bl)=>{const n=ok+ko+bl;return n?(3*ok-ko)/n:null};
+function blockStats(){
+  const out={};
+  for(const m of MANIFEST){out[m.blk]={blk:m.blk,label:m.label,total:0,seen:0,ok:0,ko:0,bl:0,fails:0,first:[0,0],last:[0,0]}}
+  for(const q of BANK){const o=out[q.blk];if(!o||q.anul)continue;o.total++;const p=P[q.id];if(!p)continue;o.seen++;
+    if(p.l===1)o.ok++;else if(p.l===0){o.ko++;o.fails++}else o.bl++;
+    const h=p.h||'';if(h.length){const f=h[0];if(f!=='-'){o.first[1]++;if(f==='1')o.first[0]++}}}
+  // tendencia: últimos 14 días frente a los anteriores
+  const cut=today(new Date(Date.now()-13*864e5));
+  for(const d in D)for(const b in D[d]){const o=out[b];if(!o)continue;const [a,k,l]=D[d][b];const key=d>=cut?'rec':'old';o[key]=o[key]||[0,0,0];o[key][0]+=a;o[key][1]+=k;o[key][2]+=l}
+  for(const b in out){const o=out[b];o.acc=(o.ok+o.ko)?o.ok/(o.ok+o.ko):null;o.npq=npqOf(o.ok,o.ko,o.bl);o.w=W[b]||0;
+    o.cov=o.total?o.seen/o.total:0;
+    if(o.rec&&o.old&&o.rec[0]+o.rec[1]>=8&&o.old[0]+o.old[1]>=8)o.trend=o.rec[0]/(o.rec[0]+o.rec[1])-o.old[0]/(o.old[0]+o.old[1]);
+    // ganancia potencial en netas si llegara a 2,5 netas/pregunta (nivel de 500 netas)
+    const cur=o.seen>=8&&o.npq!=null?o.npq:null;o.gain=o.w*(2.5-(cur==null?1.2:cur));
+    o.prio=o.gain+(o.cov<0.3?o.w*0.3:0)}
+  return out;
+}
+function projection(bs){
+  let tot=0,known=0,ok=0,ko=0,bl=0;for(const b in bs){ok+=bs[b].ok;ko+=bs[b].ko;bl+=bs[b].bl}
+  const g=npqOf(ok,ko,bl);let est=false;
+  for(const b in bs){const o=bs[b];if(o.seen>=8&&o.npq!=null){tot+=o.w*o.npq;known+=o.w}else if(g!=null){tot+=o.w*g;est=true}}
+  return {net:g==null?null:tot,est,cover:known/200,g};
+}
+function dailySeries(days){
+  const out=[];for(let i=days-1;i>=0;i--){const d=today(new Date(Date.now()-i*864e5));let a=0,k=0,l=0;const day=D[d]||{};for(const b in day){a+=day[b][0];k+=day[b][1];l+=day[b][2]}out.push({d,a,k,l,n:a+k+l})}
+  // media móvil de 7 días de netas por pregunta
+  out.forEach((x,i)=>{let a=0,k=0,l=0;for(let j=Math.max(0,i-6);j<=i;j++){a+=out[j].a;k+=out[j].k;l+=out[j].l}x.roll=(a+k+l)>=5?npqOf(a,k,l):null});
+  return out;
+}
+function chartSvg(series){
+  const Wd=420,H=250,x0=28,y0=18,ph=160,pw=Wd-x0-8,ymax=3,ymin=-1;
+  const X=i=>x0+i*pw/(series.length-1),Y=v=>y0+(ymax-v)*ph/(ymax-ymin);
+  const maxn=Math.max(10,...series.map(s=>s.n));
+  const bars=series.map((s,i)=>s.n?`<rect x="${X(i)-2}" y="${y0+ph+40-30*s.n/maxn}" width="4" height="${30*s.n/maxn}" fill="var(--line)"><title>${s.d}: ${s.n} preguntas</title></rect>`:'').join('');
+  let path='',pts='';series.forEach((s,i)=>{if(s.roll==null)return;path+=(path&&series[i-1]&&series[i-1].roll!=null?'L':'M')+X(i).toFixed(1)+','+Y(Math.max(ymin,Math.min(ymax,s.roll))).toFixed(1);
+    pts+=`<circle cx="${X(i)}" cy="${Y(Math.max(ymin,Math.min(ymax,s.roll)))}" r="2.5" fill="var(--acc)"><title>${s.d}: ${fmt(s.roll,2)} netas/pregunta (media 7 días)</title></circle>`});
+  const grid=[-1,0,1,2,3].map(v=>`<line x1="${x0}" x2="${Wd-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${x0-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--muted)">${v}</text>`).join('');
+  const lab=[0,Math.floor(series.length/2),series.length-1].map(i=>`<text x="${X(i)}" y="${H-4}" text-anchor="${i===0?'start':i===series.length-1?'end':'middle'}" font-size="12" fill="var(--muted)">${series[i].d.slice(5).split('-').reverse().join('/')}</text>`).join('');
+  return `<svg viewBox="0 0 ${Wd} ${H}" width="100%" role="img" aria-label="Evolución de netas por pregunta">${grid}
+  <line x1="${x0}" x2="${Wd-8}" y1="${Y(2.5)}" y2="${Y(2.5)}" stroke="var(--ok)" stroke-dasharray="5 4"/><text x="${Wd-8}" y="${Y(2.5)-5}" text-anchor="end" font-size="12" fill="var(--ok)">objetivo 2,5 ≈ 500 netas</text>
+  ${bars}<path d="${path}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>${pts}${lab}</svg>`;
+}
+function weakTopics(){
+  const t={};for(const q of BANK){const p=P[q.id];if(!p||!q.tema||q.anul||p.l===-1)continue;const k=q.blk+'|'+q.tema;t[k]=t[k]||{blk:q.blk,tema:q.tema,ok:0,n:0};t[k].n++;if(p.l===1)t[k].ok++}
+  return Object.values(t).filter(x=>x.n>=3).map(x=>(x.acc=x.ok/x.n,x)).sort((a,b)=>a.acc-b.acc||b.n-a.n).slice(0,10);
+}
+function recommendations(bs,pr){
+  const r=[];const arr=Object.values(bs);
+  const byGain=arr.filter(o=>o.seen>=8).sort((a,b)=>b.gain-a.gain)[0];
+  if(byGain&&byGain.gain>1)r.push(`<b>Donde más netas puedes ganar: ${esc(byGain.label)}.</b> Pesa unas ${fmt(byGain.w,0)} preguntas por examen y ahora haces ${fmt(byGain.npq,2)} netas por pregunta. Llegar a 2,5 te sumaría unas ${fmt(byGain.gain,0)} netas.`);
+  const low=arr.filter(o=>o.w>=10&&o.cov<0.3).sort((a,b)=>b.w-a.w);
+  if(low.length)r.push(`<b>Bloques importantes casi sin practicar:</b> ${low.map(o=>`${esc(o.label)} (${Math.round(o.cov*100)}% visto)`).join(', ')}. Sin datos no se puede medir tu nivel real.`);
+  const fails=arr.reduce((s,o)=>s+o.fails,0);
+  if(fails)r.push(`<b>Tienes ${fails} preguntas falladas en tu última respuesta.</b> Repasarlas es lo más rentable: son las que la evidencia dice que no dominas. Usa «Selección: Falladas».`);
+  let ok=0,ko=0,bl=0;arr.forEach(o=>{ok+=o.ok;ko+=o.ko;bl+=o.bl});
+  if(ok+ko>=30){const er=ko/(ok+ko);
+    if(er>0.33&&bl/(ok+ko+bl)<0.05)r.push(`<b>Arriesgas demasiado:</b> fallas el ${Math.round(er*100)}% de las preguntas que contestas y casi nunca dejas en blanco. Cada fallo resta 1: contesta solo si puedes descartar al menos una opción.`);
+    else if(bl/(ok+ko+bl)>0.2&&er<0.2)r.push(`<b>Puedes arriesgar algo más:</b> dejas en blanco el ${Math.round(100*bl/(ok+ko+bl))}% y solo fallas el ${Math.round(er*100)}% de lo que contestas. Si descartas una opción, contestar ya tiene esperanza positiva.`)}
+  const up=arr.filter(o=>o.trend!=null).sort((a,b)=>b.trend-a.trend);
+  if(up.length&&up[0].trend>0.05)r.push(`<b>Mejorando:</b> ${esc(up[0].label)} (+${Math.round(up[0].trend*100)} puntos de acierto en las dos últimas semanas).`);
+  const dn=up.filter(o=>o.trend<-0.05).pop();
+  if(dn)r.push(`<b>Empeorando:</b> ${esc(dn.label)} (${Math.round(dn.trend*100)} puntos en las dos últimas semanas). Conviene un repaso de teoría.`);
+  if(!r.length)r.push('Responde unas cuantas preguntas de varios bloques y aquí aparecerán recomendaciones concretas.');
+  return r;
+}
+function renderProgress(){
+  S=null;foot.classList.add('hide');
+  const bs=blockStats(),pr=projection(bs),series=dailySeries(60),wt=weakTopics(),recs=recommendations(bs,pr);
+  const last7=series.slice(-7).reduce((s,x)=>s+x.n,0),days30=series.slice(-30).filter(x=>x.n).length;
+  let seen=0,tot=0;for(const b in bs){seen+=bs[b].seen;tot+=bs[b].total}
+  const rows=Object.values(bs).sort((a,b)=>b.prio-a.prio);
+  const sims=SIM.slice(-10).reverse();
+  app.innerHTML=`${nav('prog')}
+  <h1>Mi progreso</h1>
+  <p class="sub">Basado en tu última respuesta a cada pregunta y en tu actividad diaria.</p>
+  <div class="stats">
+    <div class="stat kpi"><b>${pr.net==null?'–':Math.round(pr.net)}</b><span>netas proyectadas sobre 200</span><em>objetivo ${TARGET}${pr.est?' · parte estimada':''}</em></div>
+    <div class="stat kpi"><b>${fmt(pr.g,2)}</b><span>netas por pregunta</span><em>objetivo 2,5</em></div>
+    <div class="stat kpi"><b>${tot?Math.round(100*seen/tot):0}%</b><span>del banco visto</span><em>${seen} de ${tot}</em></div>
+    <div class="stat kpi"><b>${last7}</b><span>preguntas en 7 días</span><em>${days30} días activos de 30</em></div>
+  </div>
+  <h2>Qué hacer ahora</h2>
+  <div class="card">${recs.map((t,i)=>`<div class="rec"><span class="ic">${i+1}</span><div>${t}</div></div>`).join('')}</div>
+  <h2>Evolución (últimos 60 días)</h2>
+  <div class="card">${series.some(x=>x.roll!=null)?chartSvg(series):'<div class="empty">Cuando respondas preguntas durante varios días verás aquí tu evolución.</div>'}
+  <p class="note">Línea: netas por pregunta, media móvil de 7 días. Barras grises: preguntas respondidas cada día.</p></div>
+  <h2>Por bloque (ordenado por prioridad)</h2>
+  <div class="card scroll"><table class="t"><thead><tr><th>Bloque</th><th class="num">Peso</th><th class="num">Acierto</th><th class="num">Netas</th><th class="num">Tend.</th></tr></thead><tbody>
+  ${rows.map(o=>`<tr><td>${esc(o.label)}<div class="barw" style="margin:4px 0 2px"><i style="width:${Math.round(o.cov*100)}%"></i></div><span style="font-size:11px;color:var(--muted)">${o.seen}/${o.total} vistas · </span><button class="link" style="font-size:12px" data-go="${o.blk}" data-sel="${o.fails?'fail':'new'}">${o.fails?'repasar '+o.fails+(o.fails===1?' fallada':' falladas'):'practicar'}</button></td><td class="num">${fmt(o.w,0)}</td>
+  <td class="num">${o.acc==null?'–':Math.round(o.acc*100)+'%'}</td><td class="num">${o.seen?fmt(o.npq,2):'–'}</td>
+  <td class="num">${o.trend==null?'–':`<span class="${o.trend>=0?'up':'down'}">${o.trend>=0?'▲':'▼'}${Math.abs(Math.round(o.trend*100))}</span>`}</td></tr>`).join('')}
+  </tbody></table>
+  <p class="note">Peso: preguntas medias por examen. Netas: netas por pregunta (objetivo 2,5). Tend.: puntos de acierto de los últimos 14 días frente a antes (con al menos 8 respuestas en cada periodo).</p></div>
+  <h2>Temas más flojos</h2>
+  <div class="card">${wt.length?`<table class="t"><thead><tr><th>Tema</th><th>Bloque</th><th class="num">Acierto</th><th class="num">Preguntas</th></tr></thead><tbody>
+  ${wt.map(x=>`<tr><td>${esc(x.tema)}</td><td>${esc(blkName(x.blk))}</td><td class="num ${x.acc<0.5?'down':''}">${Math.round(x.acc*100)}%</td><td class="num">${x.n}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aparecerán cuando hayas respondido al menos 3 preguntas de un mismo tema.</div>'}</div>
+  ${rulesCard()}
+  <h2>Últimas sesiones</h2>
+  <div class="card">${sims.length?`<table class="t"><thead><tr><th>Fecha</th><th>Modo</th><th class="num">Preguntas</th><th class="num">A / F / B</th><th class="num">Netas/preg.</th></tr></thead><tbody>
+  ${sims.map(x=>`<tr><td>${new Date(x.t).toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit'})}</td><td>${x.m==='exam'?'Simulacro':'Estudio'}${x.b&&x.b!=='all'?' · '+esc(blkName(x.b)):''}</td><td class="num">${x.n}</td><td class="num">${x.ok} / ${x.ko} / ${x.bl}</td><td class="num">${fmt(npqOf(x.ok,x.ko,x.bl),2)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Termina una sesión para verla aquí.</div>'}</div>`;
+  bindNav();
+  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{cfg.blk=b.dataset.go;cfg.sel=b.dataset.sel;cfg.src='all';cfg.years=[];saveLocal();start()});
+  window.scrollTo(0,0);
+}
+load();
+// App instalable y sin conexión (solo fuera de Claude, p. ej. en GitHub Pages)
+if(!(window.claude&&window.claude.use)&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+}
+})();
+</script>
+</body>
+</html>
